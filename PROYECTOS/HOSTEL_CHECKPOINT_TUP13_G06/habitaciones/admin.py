@@ -7,7 +7,7 @@ from .models import Comodidad, Habitacion
 class HabitacionAdmin(admin.ModelAdmin):
     """Admin de habitaciones con acciones de baja y reactivación."""
 
-    list_display = ["numero", "camas", "precio_noche", "activo"]
+    list_display = ["numero", "titulo", "camas", "capacidad", "precio_noche", "activo"]
     list_filter = ["activo", "comodidades"]
     search_fields = ["numero", "descripcion"]
     filter_horizontal = ["comodidades"]
@@ -45,6 +45,6 @@ class HabitacionesDeLaComodidadInline(admin.TabularInline):
 class ComodidadAdmin(admin.ModelAdmin):
     """Admin de comodidades con el inline de habitaciones."""
 
-    list_display = ["nombre"]
+    list_display = ["nombre", "icono"]
     search_fields = ["nombre"]
     inlines = [HabitacionesDeLaComodidadInline]

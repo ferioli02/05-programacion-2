@@ -5,13 +5,40 @@ from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.urls import reverse
 
-from .validaciones import validar_precio_positivo
+from .validaciones import validar_precio_positivo, validar_tamano_foto
 
 
 class Comodidad(models.Model):
     """Algo que ofrece una habitación (wifi, lockers). Es la N:M del filtro del catálogo."""
 
+    # Íconos de Bootstrap Icons que se pueden elegir (D-59). Con choices, Django
+    # rechaza cualquier otro valor: nadie puede meter una clase CSS inventada.
+    ICONOS = [
+        ("bi-wifi", "Wifi"),
+        ("bi-lock", "Candado (lockers)"),
+        ("bi-droplet", "Agua (baño, ducha)"),
+        ("bi-snow", "Frío (aire acondicionado)"),
+        ("bi-thermometer-sun", "Calor (calefacción)"),
+        ("bi-cup-hot", "Taza (desayuno, café)"),
+        ("bi-tv", "Televisor"),
+        ("bi-moon-stars", "Luna (descanso, blackout)"),
+        ("bi-plug", "Enchufe"),
+        ("bi-lamp", "Lámpara (luz de lectura)"),
+        ("bi-door-open", "Puerta (balcón, salida)"),
+        ("bi-building", "Edificios (vista a la ciudad)"),
+        ("bi-tree", "Árbol (vista al parque)"),
+        ("bi-laptop", "Computadora (escritorio)"),
+        ("bi-safe", "Caja fuerte"),
+        ("bi-star", "Estrella (premium)"),
+        ("bi-house-heart", "Casa (hogareño)"),
+        ("bi-check2-circle", "Tilde (genérico)"),
+    ]
+
     nombre = models.CharField(max_length=50, unique=True)
+    icono = models.CharField(
+        "ícono", max_length=40, choices=ICONOS, blank=True,
+        help_text="Se muestra al lado del nombre en el catálogo.",
+    )
 
     class Meta:
         verbose_name = "comodidad"
@@ -30,9 +57,14 @@ class Comodidad(models.Model):
         if repetida.exists():
             raise ValidationError({"nombre": "Ya existe esa comodidad."})
 
+    @property
+    def icono_o_generico(self):
+        """El ícono elegido o un tilde si no se eligió ninguno."""
+        return self.icono or "bi-check2"
+
 
 class Habitacion(models.Model):
-    """Recurso que se reserva: sus camas limitan las personas y su precio da el total."""
+    """Recurso que se reserva: su capacidad limita las personas y su precio da el total."""
 
     numero = models.PositiveSmallIntegerField(
         "número", unique=True,
@@ -44,11 +76,27 @@ class Habitacion(models.Model):
     camas = models.PositiveSmallIntegerField(
         validators=[MinValueValidator(1), MaxValueValidator(12)]
     )
+    # D-58: personas separadas de camas (una cama matrimonial = 1 cama y 2 personas).
+    capacidad = models.PositiveSmallIntegerField(
+        "capacidad (personas)", blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(24)],
+        help_text="Cuántas personas entran. Una cama matrimonial suma 2. "
+                  "Si lo dejás vacío, se toma una persona por cama.",
+    )
     precio_noche = models.DecimalField(
         "precio por noche", max_digits=10, decimal_places=2,
         validators=[validar_precio_positivo],
+        help_text="Precio de la habitación completa por noche.",
     )
-    descripcion = models.TextField("descripción", blank=True)
+    descripcion = models.TextField(
+        "descripción", blank=True,
+        help_text="La primera línea es el título en el catálogo (por ejemplo: Dormitorio mixto con lockers).",
+    )
+    # D-57: foto propia. Si está vacía, el template muestra una foto de ejemplo.
+    foto = models.ImageField(
+        upload_to="habitaciones/", blank=True, validators=[validar_tamano_foto],
+        help_text="JPG o PNG de hasta 3 MB. Si no subís una, se muestra una foto de ejemplo.",
+    )
     comodidades = models.ManyToManyField(
         Comodidad, blank=True, related_name="habitaciones"
     )
@@ -63,8 +111,46 @@ class Habitacion(models.Model):
         palabra = "cama" if self.camas == 1 else "camas"
         return f"Habitación {self.numero} ({self.camas} {palabra})"
 
+    def clean(self):
+        """Cada cama es para 1 o 2 personas: la capacidad tiene que estar entre camas y 2 × camas."""
+        if not self.capacidad:
+            self.capacidad = self.camas
+        if self.camas and self.capacidad:
+            if self.capacidad < self.camas:
+                raise ValidationError({
+                    "capacidad": f"Con {self.camas} camas entran por lo menos {self.camas} personas."
+                })
+            if self.capacidad > self.camas * 2:
+                raise ValidationError({
+                    "capacidad": f"Con {self.camas} camas entran como máximo {self.camas * 2} personas "
+                                 "(cada cama es para 1 o 2)."
+                })
+
+    def save(self, *args, **kwargs):
+        """Si no se cargó la capacidad, se asume una persona por cama (D-58)."""
+        if not self.capacidad:
+            self.capacidad = self.camas
+        super().save(*args, **kwargs)
+
     def get_absolute_url(self):
         return reverse("habitaciones:detalle_habitacion", args=[self.pk])
+
+    @property
+    def titulo(self):
+        """Primera línea de la descripción, o 'Habitación N' si no hay descripción."""
+        lineas = (self.descripcion or "").strip().splitlines()
+        return lineas[0].strip() if lineas else f"Habitación {self.numero}"
+
+    @property
+    def texto_descripcion(self):
+        """La descripción sin la primera línea (que ya se muestra como título)."""
+        lineas = (self.descripcion or "").strip().splitlines()
+        return "\n".join(lineas[1:]).strip()
+
+    @property
+    def precio_por_persona(self):
+        """Precio por noche dividido entre la capacidad (solo para mostrar, no se guarda)."""
+        return self.precio_noche / self.capacidad
 
     def dar_de_baja(self):
         """Baja lógica: sale del catálogo, las reservas existentes se conservan."""

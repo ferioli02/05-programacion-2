@@ -6,10 +6,12 @@ from decimal import Decimal
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 
 from .models import Comodidad, Habitacion
+from .validaciones import validar_tamano_foto
 
 
 def crear_habitacion(numero=1, camas=2, precio="10000.00", **extra):
@@ -373,3 +375,67 @@ class HabitacionAdminTest(TestCase):
     def test_admin_lista_comodidades_para_superusuario(self):
         respuesta = self.client.get(reverse("admin:habitaciones_comodidad_changelist"))
         self.assertEqual(respuesta.status_code, 200)
+
+
+class CapacidadHabitacionTest(TestCase):
+    """D-58: capacidad en personas, separada de las camas (una matrimonial = 1 cama, 2 personas)."""
+
+    def _nueva(self, **cambios):
+        datos = {"numero": 20, "camas": 1, "precio_noche": Decimal("30000.00")}
+        datos.update(cambios)
+        return Habitacion(**datos)
+
+    def test_capacidad_vacia_toma_una_persona_por_cama(self):
+        habitacion = crear_habitacion(numero=21, camas=4)
+        self.assertEqual(habitacion.capacidad, 4)
+
+    def test_cama_matrimonial_para_dos_personas_es_valida(self):
+        self._nueva(camas=1, capacidad=2).full_clean()
+
+    def test_capacidad_mayor_al_doble_de_las_camas_es_invalida(self):
+        with self.assertRaises(ValidationError) as ctx:
+            self._nueva(camas=1, capacidad=3).full_clean()
+        self.assertIn("capacidad", ctx.exception.message_dict)
+
+    def test_capacidad_menor_que_las_camas_es_invalida(self):
+        with self.assertRaises(ValidationError) as ctx:
+            self._nueva(camas=4, capacidad=2).full_clean()
+        self.assertIn("capacidad", ctx.exception.message_dict)
+
+    def test_precio_por_persona_divide_por_la_capacidad(self):
+        habitacion = crear_habitacion(numero=22, camas=8, precio="8000.00")
+        self.assertEqual(habitacion.precio_por_persona, Decimal("1000"))
+
+    def test_titulo_es_la_primera_linea_de_la_descripcion(self):
+        habitacion = self._nueva(descripcion="Dormitorio mixto\nCon lockers y aire.")
+        self.assertEqual(habitacion.titulo, "Dormitorio mixto")
+        self.assertEqual(habitacion.texto_descripcion, "Con lockers y aire.")
+
+    def test_sin_descripcion_el_titulo_usa_el_numero(self):
+        self.assertEqual(self._nueva().titulo, "Habitación 20")
+
+
+class ComodidadIconoTest(TestCase):
+    """D-59: el ícono de una comodidad sale de una lista cerrada (choices)."""
+
+    def test_icono_de_la_lista_es_valido(self):
+        Comodidad(nombre="Wifi", icono="bi-wifi").full_clean()
+
+    def test_icono_inventado_es_invalido(self):
+        with self.assertRaises(ValidationError) as ctx:
+            Comodidad(nombre="Wifi", icono="bi-x\" onclick=\"alert(1)").full_clean()
+        self.assertIn("icono", ctx.exception.message_dict)
+
+    def test_sin_icono_se_muestra_un_tilde(self):
+        self.assertEqual(Comodidad(nombre="Wifi").icono_o_generico, "bi-check2")
+
+
+class FotoHabitacionTest(TestCase):
+    """D-57: foto propia por habitación (ImageField), con tope de 3 MB."""
+
+    def test_foto_de_hasta_3_mb_es_valida(self):
+        validar_tamano_foto(SimpleUploadedFile("chica.jpg", b"0" * (3 * 1024 * 1024)))
+
+    def test_foto_de_mas_de_3_mb_es_invalida(self):
+        with self.assertRaises(ValidationError):
+            validar_tamano_foto(SimpleUploadedFile("grande.jpg", b"0" * (3 * 1024 * 1024 + 1)))
