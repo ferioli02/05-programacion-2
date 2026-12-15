@@ -5,10 +5,11 @@ Cada app tiene su propio urls.py con app_name y el proyecto los incluye (cap18:2
 Las tres se incluyen en "" y cada una lleva su prefijo en plural adentro (D-35).
 """
 
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 
-# Marca del panel de administración.
 admin.site.site_header = "CHECKPOINT · Administración"
 admin.site.site_title = "CHECKPOINT"
 admin.site.index_title = "Gestión del hostel"
@@ -20,3 +21,7 @@ urlpatterns = [
     path("", include("huespedes.urls")),
     path("", include("reservas.urls")),
 ]
+
+# [EXTERNO] (D-57): en desarrollo, Django sirve las fotos subidas desde MEDIA_ROOT.
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

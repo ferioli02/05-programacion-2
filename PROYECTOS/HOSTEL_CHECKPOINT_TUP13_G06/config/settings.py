@@ -95,6 +95,11 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# Archivos subidos (fotos de las habitaciones). [EXTERNO] (D-57): ImageField + Pillow.
+# En desarrollo los sirve config/urls.py; en producción, el servidor web.
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
