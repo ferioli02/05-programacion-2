@@ -36,7 +36,7 @@ def catalogo(request):
         filtrando = True
     if datos.get("personas"):
         # Filtro de búsqueda del catálogo; la regla RN-03 vive en reservas/servicios.py (validar_capacidad)
-        habitaciones = habitaciones.filter(camas__gte=datos["personas"])
+        habitaciones = habitaciones.filter(capacidad__gte=datos["personas"])
         filtrando = True
     return render(request, "habitaciones/catalogo.html", {
         "habitaciones": habitaciones, "form": form, "filtrando": filtrando,
@@ -69,9 +69,9 @@ def listar_habitaciones(request):
 
 @login_required
 def crear_habitacion(request):
-    """Alta de habitación."""
+    """Alta de habitación (la foto llega en request.FILES)."""
     if request.method == "POST":
-        form = HabitacionForm(request.POST)
+        form = HabitacionForm(request.POST, request.FILES)
         if form.is_valid():
             habitacion = form.save()
             messages.success(request, f"Se creó la habitación {habitacion.numero}.")
@@ -90,7 +90,7 @@ def editar_habitacion(request, pk):
     habitacion = get_object_or_404(Habitacion, pk=pk)
     numero_actual = habitacion.numero  # el form inválido modifica la instancia
     if request.method == "POST":
-        form = HabitacionForm(request.POST, instance=habitacion)
+        form = HabitacionForm(request.POST, request.FILES, instance=habitacion)
         if form.is_valid():
             form.save()
             messages.success(request, f"Se guardaron los cambios de la habitación {habitacion.numero}.")

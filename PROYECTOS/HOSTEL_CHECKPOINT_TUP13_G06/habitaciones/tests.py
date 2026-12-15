@@ -2,13 +2,17 @@
 
 Solo usan nombres de URL de esta app y `login` (regla de dependencia: sin importar otras apps).
 """
+import shutil
+import tempfile
 from decimal import Decimal
+from io import BytesIO
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from .models import Comodidad, Habitacion
 from .validaciones import validar_tamano_foto
@@ -144,6 +148,11 @@ class CatalogoTest(TestCase):
     def test_portada_es_publica(self):
         respuesta = self.client.get(reverse("habitaciones:portada"))
         self.assertEqual(respuesta.status_code, 200)
+
+    def test_catalogo_filtra_por_capacidad_y_no_por_camas(self):
+        matrimonial = crear_habitacion(numero=4, camas=1, capacidad=2)
+        respuesta = self.client.get(reverse("habitaciones:catalogo"), {"personas": 2})
+        self.assertIn(matrimonial, list(respuesta.context["habitaciones"]))
 
     def test_catalogo_es_publico_y_no_muestra_inactivas(self):
         respuesta = self.client.get(reverse("habitaciones:catalogo"))
@@ -377,6 +386,22 @@ class HabitacionAdminTest(TestCase):
         self.assertEqual(respuesta.status_code, 200)
 
 
+def usar_media_temporal(test):
+    """Las fotos que suben los tests van a una carpeta temporal, no a media/ (se borra al final)."""
+    carpeta = tempfile.mkdtemp()
+    ajuste = override_settings(MEDIA_ROOT=carpeta)
+    ajuste.enable()
+    test.addCleanup(ajuste.disable)
+    test.addCleanup(shutil.rmtree, carpeta, ignore_errors=True)
+
+
+def foto_de_prueba(nombre="foto.png"):
+    """Una imagen PNG real de 10 x 10 píxeles, armada en memoria con Pillow."""
+    contenido = BytesIO()
+    Image.new("RGB", (10, 10), "navy").save(contenido, "PNG")
+    return SimpleUploadedFile(nombre, contenido.getvalue(), content_type="image/png")
+
+
 class CapacidadHabitacionTest(TestCase):
     """D-58: capacidad en personas, separada de las camas (una matrimonial = 1 cama, 2 personas)."""
 
@@ -433,9 +458,36 @@ class ComodidadIconoTest(TestCase):
 class FotoHabitacionTest(TestCase):
     """D-57: foto propia por habitación (ImageField), con tope de 3 MB."""
 
+    def setUp(self):
+        usar_media_temporal(self)
+        User.objects.create_user("recepcion", password="clave-segura-123")
+        self.client.login(username="recepcion", password="clave-segura-123")
+
     def test_foto_de_hasta_3_mb_es_valida(self):
         validar_tamano_foto(SimpleUploadedFile("chica.jpg", b"0" * (3 * 1024 * 1024)))
 
     def test_foto_de_mas_de_3_mb_es_invalida(self):
         with self.assertRaises(ValidationError):
             validar_tamano_foto(SimpleUploadedFile("grande.jpg", b"0" * (3 * 1024 * 1024 + 1)))
+
+    def test_crear_habitacion_con_foto_la_guarda(self):
+        respuesta = self.client.post(reverse("habitaciones:crear_habitacion"), {
+            "numero": 30, "camas": 1, "capacidad": 2, "precio_noche": "30000.00",
+            "foto": foto_de_prueba(),
+        })
+        nueva = Habitacion.objects.get(numero=30)
+        self.assertRedirects(respuesta, reverse("habitaciones:detalle_habitacion", args=[nueva.pk]))
+        self.assertTrue(nueva.foto.name.startswith("habitaciones/"))
+
+    def test_archivo_que_no_es_imagen_no_se_guarda(self):
+        texto = SimpleUploadedFile("foto.png", b"esto no es una imagen", content_type="image/png")
+        respuesta = self.client.post(reverse("habitaciones:crear_habitacion"), {
+            "numero": 31, "camas": 1, "precio_noche": "30000.00", "foto": texto,
+        })
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertIn("foto", respuesta.context["form"].errors)
+        self.assertFalse(Habitacion.objects.filter(numero=31).exists())
+
+    def test_formulario_de_habitacion_usa_multipart(self):
+        respuesta = self.client.get(reverse("habitaciones:crear_habitacion"))
+        self.assertContains(respuesta, 'enctype="multipart/form-data"')
