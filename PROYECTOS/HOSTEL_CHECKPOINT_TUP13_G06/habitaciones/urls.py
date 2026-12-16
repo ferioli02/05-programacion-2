@@ -13,6 +13,7 @@ urlpatterns = [
     path("habitaciones/", views.listar_habitaciones, name="listar_habitaciones"),
     path("habitaciones/nueva/", views.crear_habitacion, name="crear_habitacion"),
     path("habitaciones/<int:pk>/editar/", views.editar_habitacion, name="editar_habitacion"),
+    path("habitaciones/<int:pk>/duplicar/", views.duplicar_habitacion, name="duplicar_habitacion"),
     path("habitaciones/<int:pk>/baja/", views.dar_de_baja_habitacion, name="dar_de_baja_habitacion"),
     path("habitaciones/<int:pk>/reactivar/", views.reactivar_habitacion, name="reactivar_habitacion"),
     path("comodidades/", views.listar_comodidades, name="listar_comodidades"),

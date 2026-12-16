@@ -491,3 +491,50 @@ class FotoHabitacionTest(TestCase):
     def test_formulario_de_habitacion_usa_multipart(self):
         respuesta = self.client.get(reverse("habitaciones:crear_habitacion"))
         self.assertContains(respuesta, 'enctype="multipart/form-data"')
+
+
+class DuplicarHabitacionTest(TestCase):
+    """3.5 del análisis: alta con los datos de otra habitación ya copiados."""
+
+    def setUp(self):
+        usar_media_temporal(self)
+        User.objects.create_user("recepcion", password="clave-segura-123")
+        self.wifi = Comodidad.objects.create(nombre="Wifi")
+        self.original = Habitacion(numero=1, camas=1, capacidad=2, precio_noche=Decimal("30000.00"),
+                                   descripcion="Privada con balcón")
+        self.original.foto.save("balcon.png", foto_de_prueba(), save=False)
+        self.original.save()
+        self.original.comodidades.add(self.wifi)
+
+    def test_duplicar_sin_login_redirige_al_login(self):
+        respuesta = self.client.get(reverse("habitaciones:duplicar_habitacion", args=[self.original.pk]))
+        self.assertEqual(respuesta.status_code, 302)
+        self.assertTrue(respuesta.url.startswith(reverse("login")))
+
+    def test_duplicar_por_get_copia_los_datos_menos_el_numero(self):
+        self.client.login(username="recepcion", password="clave-segura-123")
+        respuesta = self.client.get(reverse("habitaciones:duplicar_habitacion", args=[self.original.pk]))
+        form = respuesta.context["form"]
+        self.assertEqual(form.initial["descripcion"], "Privada con balcón")
+        self.assertEqual(form.initial["capacidad"], 2)
+        self.assertNotIn("numero", form.initial)
+
+    def test_duplicar_por_post_crea_la_copia_con_la_misma_foto(self):
+        self.client.login(username="recepcion", password="clave-segura-123")
+        respuesta = self.client.post(reverse("habitaciones:duplicar_habitacion", args=[self.original.pk]), {
+            "numero": 2, "camas": 1, "capacidad": 2, "precio_noche": "30000.00",
+            "descripcion": "Privada con balcón", "comodidades": [self.wifi.pk],
+        })
+        copia = Habitacion.objects.get(numero=2)
+        self.assertRedirects(respuesta, reverse("habitaciones:detalle_habitacion", args=[copia.pk]))
+        self.assertEqual(copia.foto.name, self.original.foto.name)
+        self.assertEqual(Habitacion.objects.count(), 2)
+
+    def test_duplicar_con_numero_repetido_no_crea_nada(self):
+        self.client.login(username="recepcion", password="clave-segura-123")
+        respuesta = self.client.post(reverse("habitaciones:duplicar_habitacion", args=[self.original.pk]), {
+            "numero": 1, "camas": 1, "precio_noche": "30000.00",
+        })
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertIn("numero", respuesta.context["form"].errors)
+        self.assertEqual(Habitacion.objects.count(), 1)

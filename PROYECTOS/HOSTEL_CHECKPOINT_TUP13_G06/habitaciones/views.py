@@ -104,6 +104,39 @@ def editar_habitacion(request, pk):
 
 
 @login_required
+def duplicar_habitacion(request, pk):
+    """Alta con los datos de otra habitación ya copiados, salvo el número (3.5 del análisis).
+
+    Si no se sube una foto nueva, la copia usa la misma foto que la original.
+    """
+    original = get_object_or_404(Habitacion, pk=pk)
+    if request.method == "POST":
+        form = HabitacionForm(request.POST, request.FILES)
+        if form.is_valid():
+            nueva = form.save()
+            if not nueva.foto and original.foto:
+                nueva.foto = original.foto.name  # mismo archivo, no se copia
+                nueva.save()
+            messages.success(
+                request, f"Se creó la habitación {nueva.numero} como copia de la {original.numero}."
+            )
+            return redirect(nueva)
+    else:
+        form = HabitacionForm(initial={
+            "descripcion": original.descripcion,
+            "camas": original.camas,
+            "capacidad": original.capacidad,
+            "precio_noche": original.precio_noche,
+            "comodidades": list(original.comodidades.all()),
+        })
+    return render(request, "formulario.html", {
+        "titulo": f"Duplicar la habitación {original.numero}", "form": form,
+        "texto_boton": "Crear copia", "url_volver": original.get_absolute_url(),
+        "ayuda": "Elegí un número nuevo. Si no subís otra foto, se usa la de la original.",
+    })
+
+
+@login_required
 def dar_de_baja_habitacion(request, pk):
     """Baja lógica: GET pide confirmación, POST la ejecuta."""
     habitacion = get_object_or_404(Habitacion, pk=pk)
