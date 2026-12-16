@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block titulo %}Hoy{% endblock %}
+{% block contenido %}
+<div class="cp-cabecera">
+  <div>
+    <p class="cp-sello mb-2">{{ hoy|date:"l j \d\e F" }}</p>
+    <h1>Hoy en el hostel</h1>
+    <p class="cp-sub"><i class="bi bi-shield-check" aria-hidden="true"></i> Cero overbooking: el sistema no deja reservar dos veces la misma habitación para las mismas noches.</p>
+  </div>
+  <div class="cp-cabecera__acciones">
+    <a class="btn btn-outline-primary" href="{% url 'reservas:disponibilidad' %}"><i class="bi bi-search" aria-hidden="true"></i> Ver disponibilidad</a>
+    <a class="btn cp-btn-reservar" href="{% url 'reservas:crear_reserva' %}"><i class="bi bi-calendar-plus" aria-hidden="true"></i> Nueva reserva</a>
+  </div>
+</div>
+
+{# Indicadores del día: el número es el dato, no hace falta un gráfico #}
+<div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-4">
+  <div class="col"><div class="cp-indicador">
+    <span class="cp-indicador__etiqueta"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Llegadas hoy</span>
+    <span class="cp-indicador__valor">{{ llegadas|length }}</span>
+    <span class="cp-indicador__nota">check-in de hoy</span>
+  </div></div>
+  <div class="col"><div class="cp-indicador">
+    <span class="cp-indicador__etiqueta"><i class="bi bi-box-arrow-left" aria-hidden="true"></i> Salidas hoy</span>
+    <span class="cp-indicador__valor">{{ salidas|length }}</span>
+    <span class="cp-indicador__nota">habitaciones que se liberan</span>
+  </div></div>
+  <div class="col"><div class="cp-indicador">
+    <span class="cp-indicador__etiqueta"><i class="bi bi-moon-stars" aria-hidden="true"></i> Ocupación esta noche</span>
+    <span class="cp-indicador__valor">{{ ocupacion }} %</span>
+    <div class="cp-medidor" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ ocupacion }}" aria-label="Ocupación esta noche">
+      <span class="cp-medidor__relleno" style="width: {{ ocupacion }}%"></span>
+    </div>
+    <span class="cp-indicador__nota">{{ habitaciones_ocupadas }} de {{ habitaciones_activas }} habitaciones · {{ personas_esta_noche }} persona{{ personas_esta_noche|pluralize }}</span>
+  </div></div>
+  <div class="col"><div class="cp-indicador">
+    <span class="cp-indicador__etiqueta"><i class="bi bi-cash-stack" aria-hidden="true"></i> Reservado este mes</span>
+    <span class="cp-indicador__valor">$ {{ ingresos_mes|floatformat:"0g" }}</span>
+    <span class="cp-indicador__nota">{{ reservas_mes }} reserva{{ reservas_mes|pluralize }} con llegada en {{ hoy|date:"F" }}</span>
+  </div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <section class="cp-lista-dia" aria-labelledby="llegadas-titulo">
+      <h2 id="llegadas-titulo" class="h3"><i class="bi bi-box-arrow-in-right" aria-hidden="true"></i> Llegan hoy</h2>
+      {% if llegadas %}
+      <ul>
+        {% for reserva in llegadas %}
+        <li><a href="{{ reserva.get_absolute_url }}"><span class="cp-avatar" aria-hidden="true">{{ reserva.huesped.nombre|slice:":1" }}</span>
+          <span><strong>{{ reserva.huesped.nombre }}</strong><small>Hab. {{ reserva.habitacion.numero }} · {{ reserva.personas }} persona{{ reserva.personas|pluralize }} · hasta el {{ reserva.egreso|date:"d/m" }}</small></span></a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="cp-sub mb-0">Hoy no llega nadie.</p>{% endif %}
+    </section>
+  </div>
+  <div class="col-lg-6">
+    <section class="cp-lista-dia" aria-labelledby="salidas-titulo">
+      <h2 id="salidas-titulo" class="h3"><i class="bi bi-box-arrow-left" aria-hidden="true"></i> Se van hoy</h2>
+      {% if salidas %}
+      <ul>
+        {% for reserva in salidas %}
+        <li><a href="{{ reserva.get_absolute_url }}"><span class="cp-avatar" aria-hidden="true">{{ reserva.huesped.nombre|slice:":1" }}</span>
+          <span><strong>{{ reserva.huesped.nombre }}</strong><small>Hab. {{ reserva.habitacion.numero }} · llegó el {{ reserva.ingreso|date:"d/m" }} · $ {{ reserva.total|floatformat:"-2g" }}</small></span></a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="cp-sub mb-0">Hoy no se va nadie.</p>{% endif %}
+    </section>
+  </div>
+  <div class="col-lg-6">
+    <section class="cp-lista-dia" aria-labelledby="en-casa-titulo">
+      <h2 id="en-casa-titulo" class="h3"><i class="bi bi-house-heart" aria-hidden="true"></i> Duermen acá esta noche</h2>
+      {% if en_casa %}
+      <ul>
+        {% for reserva in en_casa %}
+        <li><a href="{{ reserva.get_absolute_url }}"><span class="cp-avatar" aria-hidden="true">{{ reserva.huesped.nombre|slice:":1" }}</span>
+          <span><strong>{{ reserva.huesped.nombre }}</strong><small>Hab. {{ reserva.habitacion.numero }} · del {{ reserva.ingreso|date:"d/m" }} al {{ reserva.egreso|date:"d/m" }}</small></span></a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="cp-sub mb-0">Esta noche no hay huéspedes.</p>{% endif %}
+    </section>
+  </div>
+  <div class="col-lg-6">
+    <section class="cp-lista-dia" aria-labelledby="proximas-titulo">
+      <h2 id="proximas-titulo" class="h3"><i class="bi bi-calendar-check" aria-hidden="true"></i> Próximas llegadas</h2>
+      {% if proximas %}
+      <ul>
+        {% for reserva in proximas %}
+        <li><a href="{{ reserva.get_absolute_url }}"><span class="cp-fecha-chica"><strong>{{ reserva.ingreso|date:"d" }}</strong>{{ reserva.ingreso|date:"M" }}</span>
+          <span><strong>{{ reserva.huesped.nombre }}</strong><small>Hab. {{ reserva.habitacion.numero }} · {{ reserva.noches }} noche{{ reserva.noches|pluralize }} · $ {{ reserva.total|floatformat:"-2g" }}</small></span></a></li>
+        {% endfor %}
+      </ul>
+      <a class="cp-link-flecha" href="{% url 'reservas:listar_reservas' %}">Ver todas las reservas <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+      {% else %}<p class="cp-sub mb-0">No hay llegadas programadas.</p>{% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}

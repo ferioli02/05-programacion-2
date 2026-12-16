@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}Hostel frente a la UTN La Plata{% endblock %}
+{% block contenido %}
+<section class="cp-hero" aria-labelledby="hero-titulo">
+  <div class="cp-hero__marco">
+    <img class="cp-hero__foto" src="{% static 'img/fotos/hero.jpg' %}" alt="Edificio del hostel iluminado al anochecer, con el cielo azul de fondo">
+    <div class="cp-hero__velo" aria-hidden="true"></div>
+    <div class="cp-hero__texto">
+      <span class="cp-sello">HOSTEL · LA PLATA</span>
+      <h1 id="hero-titulo">Dormí a un minuto de la <span class="cp-acento">UTN</span></h1>
+      <p class="cp-lead">Para estudiantes que rinden, docentes visitantes, congresos y familias. Dormitorios compartidos y privadas, con el precio total claro desde el primer clic.</p>
+      <div class="cp-hero__acciones">
+        <a class="btn btn-primary btn-lg" href="{% url 'habitaciones:catalogo' %}"><i class="bi bi-door-open" aria-hidden="true"></i> Ver habitaciones</a>
+        {% if user.is_authenticated %}
+        <a class="btn cp-btn-claro btn-lg" href="{% url 'reservas:panel' %}"><i class="bi bi-speedometer2" aria-hidden="true"></i> Ir al panel</a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  {# Buscador por fechas (2.14 y 3.1): GET a la disponibilidad, sin JavaScript #}
+  <form class="cp-buscador" method="get" action="{% url 'reservas:disponibilidad' %}" aria-label="Buscar lugar por fechas">
+    <div class="cp-buscador__campo">
+      <label for="{{ buscador.ingreso.id_for_label }}">Llegada</label>
+      {{ buscador.ingreso }}
+    </div>
+    <div class="cp-buscador__campo">
+      <label for="{{ buscador.egreso.id_for_label }}">Salida</label>
+      {{ buscador.egreso }}
+    </div>
+    <div class="cp-buscador__campo cp-buscador__campo--chico">
+      <label for="{{ buscador.personas.id_for_label }}">Personas</label>
+      {{ buscador.personas }}
+    </div>
+    <button type="submit" class="cp-buscador__boton cp-btn-reservar"><i class="bi bi-search" aria-hidden="true"></i> <span>Ver disponibilidad</span></button>
+  </form>
+
+  {# Datos que le sirven al viajero (2.13), no números internos #}
+  <ul class="cp-datos-utiles" aria-label="Datos útiles">
+    {% if precio_desde %}<li><i class="bi bi-tag" aria-hidden="true"></i><span><strong>Desde $ {{ precio_desde|floatformat:"-2g" }}</strong> la noche</span></li>{% endif %}
+    <li><i class="bi bi-clock-history" aria-hidden="true"></i><span><strong>Check-in 24 h</strong> llegá cuando llegues</span></li>
+    <li><i class="bi bi-geo-alt" aria-hidden="true"></i><span><strong>A 1 minuto</strong> de la UTN La Plata</span></li>
+    <li><i class="bi bi-calendar2-heart" aria-hidden="true"></i><span><strong>Cancelación sin costo</strong> hasta el día de llegada</span></li>
+  </ul>
+</section>
+
+<section class="cp-seccion" aria-labelledby="destacadas-titulo">
+  <div class="cp-titulo-centrado">
+    {% if son_las_mas_reservadas %}
+    <h2 id="destacadas-titulo">Las más reservadas</h2>
+    <p class="cp-sub">Las que más eligieron nuestros huéspedes (contamos las reservas confirmadas).</p>
+    {% else %}
+    <h2 id="destacadas-titulo">Algunas de nuestras habitaciones</h2>
+    <p class="cp-sub">Compartidas para grupos y privadas para descansar.</p>
+    {% endif %}
+  </div>
+  {% if destacadas %}
+  <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+    {% for habitacion in destacadas %}
+    <div class="col">{% include "habitaciones/_tarjeta_habitacion.html" with habitacion=habitacion veces=habitacion.veces %}</div>
+    {% endfor %}
+  </div>
+  {% else %}
+  {% include "_estado_vacio.html" with icono="bi-door-open" titulo="Pronto vamos a mostrar nuestras habitaciones" texto="Todavía no hay habitaciones cargadas. Volvé a pasar en unos días." %}
+  {% endif %}
+  <p class="text-center mt-4 mb-0"><a class="cp-link-flecha" href="{% url 'habitaciones:catalogo' %}">Ver todas las habitaciones <i class="bi bi-arrow-right" aria-hidden="true"></i></a></p>
+</section>
+
+<section class="cp-seccion" aria-labelledby="espacios-titulo">
+  <div class="cp-titulo-centrado">
+    <h2 id="espacios-titulo">Lo que encontrás al llegar</h2>
+    <p class="cp-sub">Todo lo que hace falta para una buena pausa.</p>
+  </div>
+  <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-4">
+    <div class="col"><article class="cp-espacio">
+      <div class="cp-espacio__media"><img src="{% static 'img/fotos/ciudad_noche.jpg' %}" alt="Calles de la ciudad iluminadas de noche" loading="lazy"></div>
+      <div class="cp-espacio__cuerpo"><h3>Ubicación</h3><p>Frente a la UTN Facultad Regional La Plata, en 60 y 124.</p><a class="cp-espacio__link" href="#ubicacion">Ver en el mapa <i class="bi bi-arrow-down" aria-hidden="true"></i></a></div>
+    </article></div>
+    <div class="col"><article class="cp-espacio">
+      <div class="cp-espacio__media"><img src="{% static 'img/fotos/recepcion.jpg' %}" alt="Recepción con mostrador de madera y sillones" loading="lazy"></div>
+      <div class="cp-espacio__cuerpo"><h3>Recepción 24 h</h3><p>Llegá cuando llegues: siempre hay alguien esperándote.</p></div>
+    </article></div>
+    <div class="col"><article class="cp-espacio">
+      <div class="cp-espacio__media"><img src="{% static 'img/fotos/living.jpg' %}" alt="Sala común con bancos tapizados, plantas y un cuadro de montañas" loading="lazy"></div>
+      <div class="cp-espacio__cuerpo"><h3>Para compartir</h3><p>Una sala común pensada para conocer otros viajeros.</p></div>
+    </article></div>
+    <div class="col"><article class="cp-espacio">
+      <div class="cp-espacio__media"><img src="{% static 'img/fotos/comedor.jpg' %}" alt="Comedor amplio con ventanales y vista a la ciudad" loading="lazy"></div>
+      <div class="cp-espacio__cuerpo"><h3>Wifi en todo el hostel</h3><p>En las habitaciones, en el comedor y en la sala común.</p></div>
+    </article></div>
+  </div>
+</section>
+
+<section class="cp-seccion" aria-labelledby="por-que-titulo">
+  <div class="cp-titulo-centrado">
+    <h2 id="por-que-titulo">Reservar es simple</h2>
+    <p class="cp-sub">Sin cuentas, sin pagos en la web y sin sorpresas al final.</p>
+  </div>
+  {# D-64: el visitante consulta y el personal confirma. La página no vende: informa y conecta. #}
+  <ol class="row row-cols-1 row-cols-md-3 g-4 list-unstyled cp-pasos">
+    <li class="col"><div class="cp-beneficio"><i class="bi bi-calculator" aria-hidden="true"></i><h3><span class="cp-pasos__num">1.</span> Mirá qué hay libre</h3><p>Elegís las fechas y te mostramos las habitaciones libres con el total de la estadía, no solo la noche.</p></div></li>
+    <li class="col"><div class="cp-beneficio"><i class="bi bi-chat-dots" aria-hidden="true"></i><h3><span class="cp-pasos__num">2.</span> Escribinos</h3><p>Por WhatsApp o mail, con un clic: el mensaje ya sale con la habitación, las fechas y el total.</p></div></li>
+    <li class="col"><div class="cp-beneficio"><i class="bi bi-shield-check" aria-hidden="true"></i><h3><span class="cp-pasos__num">3.</span> Te confirmamos</h3><p>Recepción la carga y tu lugar queda asegurado: una habitación nunca se reserva dos veces. Cancelás sin costo hasta el día de llegada.</p></div></li>
+  </ol>
+  {% if not user.is_authenticated %}
+  <div class="cp-consulta--centro">{% include "_consulta_contacto.html" with habitacion=None %}</div>
+  {% endif %}
+</section>
+
+{% comment %}Mapa: iframe de Google Maps sin clave de API (no es JavaScript propio). [EXTERNO] en TRAZABILIDAD.
+   Pin por coordenadas (latitud, longitud) de la UTN FRLP, como la Coordenada del manual (cap. 13){% endcomment %}
+<section class="cp-seccion cp-ubicacion" id="ubicacion" aria-labelledby="ubicacion-titulo">
+  <div class="cp-ubicacion__tarjeta">
+    <div class="cp-ubicacion__info">
+      <span class="cp-sello">Dónde estamos</span>
+      <h2 id="ubicacion-titulo">En la puerta de la UTN</h2>
+      <p class="cp-sub">Universidad Tecnológica Nacional, Facultad Regional La Plata.</p>
+      <address class="cp-ubicacion__datos">
+        <p><i class="bi bi-signpost-split" aria-hidden="true"></i> Av. 60 esq. 124 s/n, Berisso, Buenos Aires</p>
+        <p><i class="bi bi-crosshair" aria-hidden="true"></i> <span><span class="visually-hidden">Coordenadas: </span>34°54′17″ S · 57°55′33″ O <small class="d-block">-34.9047694, -57.9258639</small></span></p>
+        <p><i class="bi bi-clock" aria-hidden="true"></i> Recepción 24 h</p>
+        <p><i class="bi bi-whatsapp" aria-hidden="true"></i> <a href="https://wa.me/{{ contacto_whatsapp }}" target="_blank" rel="noopener noreferrer">Escribinos por WhatsApp<span class="visually-hidden"> (se abre en una pestaña nueva)</span></a></p>
+        <p><i class="bi bi-envelope" aria-hidden="true"></i> <a href="mailto:{{ contacto_email }}">{{ contacto_email }}</a></p>
+      </address>
+      <a class="btn cp-btn-cta" href="https://www.google.com/maps/dir/?api=1&amp;destination=-34.9047694,-57.9258639" target="_blank" rel="noopener noreferrer"><i class="bi bi-sign-turn-right" aria-hidden="true"></i> Cómo llegar<span class="visually-hidden"> (se abre en Google Maps, en una pestaña nueva)</span></a>
+    </div>
+    <div class="cp-ubicacion__mapa">
+      <iframe title="Mapa: UTN Facultad Regional La Plata, Av. 60 esq. 124"
+              src="https://www.google.com/maps?q=-34.9047694,-57.9258639&amp;z=17&amp;output=embed"
+              loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+    </div>
+  </div>
+</section>
+{% endblock %}
