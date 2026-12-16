@@ -66,6 +66,14 @@ class Comodidad(models.Model):
 class Habitacion(models.Model):
     """Recurso que se reserva: su capacidad limita las personas y su precio da el total."""
 
+    # Etapa 1: un dormitorio compartido se alquila por cama o completo; una privada, solo completa.
+    PRIVADA = "privada"
+    COMPARTIDA = "compartida"
+    TIPOS = [
+        (PRIVADA, "Privada (se reserva completa)"),
+        (COMPARTIDA, "Compartida (por cama o completa)"),
+    ]
+
     numero = models.PositiveSmallIntegerField(
         "número", unique=True,
         validators=[
@@ -87,6 +95,16 @@ class Habitacion(models.Model):
         "precio por noche", max_digits=10, decimal_places=2,
         validators=[validar_precio_positivo],
         help_text="Precio de la habitación completa por noche.",
+    )
+    tipo = models.CharField(max_length=12, choices=TIPOS, default=PRIVADA)
+    precio_cama = models.DecimalField(
+        "precio por cama por noche", max_digits=10, decimal_places=2, null=True, blank=True,
+        validators=[validar_precio_positivo],
+        help_text="Solo para las compartidas: lo que paga una persona por noche.",
+    )
+    solo_mujeres = models.BooleanField(
+        "dormitorio solo para mujeres", default=False,
+        help_text="Solo tiene sentido en las compartidas. Se avisa antes de reservar.",
     )
     descripcion = models.TextField(
         "descripción", blank=True,
@@ -125,6 +143,17 @@ class Habitacion(models.Model):
                     "capacidad": f"Con {self.camas} camas entran como máximo {self.camas * 2} personas "
                                  "(cada cama es para 1 o 2)."
                 })
+        # Reglas de las compartidas: una persona por cama y un precio por cama cargado.
+        if self.tipo == self.COMPARTIDA:
+            errores = {}
+            if self.camas and self.capacidad and self.capacidad != self.camas:
+                errores["capacidad"] = "En una compartida es una persona por cama: la capacidad tiene que ser igual a las camas."
+            if self.precio_cama is None:
+                errores["precio_cama"] = "Cargá el precio por cama de la compartida."
+            if errores:
+                raise ValidationError(errores)
+        elif self.solo_mujeres:
+            raise ValidationError({"solo_mujeres": "Solo un dormitorio compartido puede ser solo para mujeres."})
 
     def save(self, *args, **kwargs):
         """Si no se cargó la capacidad, se asume una persona por cama (D-58)."""
@@ -148,6 +177,11 @@ class Habitacion(models.Model):
         return "\n".join(lineas[1:]).strip()
 
     @property
+    def es_compartida(self):
+        """True si se puede alquilar por cama."""
+        return self.tipo == self.COMPARTIDA
+
+    @property
     def precio_por_persona(self):
         """Precio por noche dividido entre la capacidad (solo para mostrar, no se guarda)."""
         return self.precio_noche / self.capacidad
@@ -161,3 +195,26 @@ class Habitacion(models.Model):
         """Vuelve a dejar la habitación activa."""
         self.activo = True
         self.save()
+
+
+class FotoHabitacion(models.Model):
+    """Una foto de la galería de una habitación (etapa 3). El personal las carga y ordena desde el admin."""
+
+    habitacion = models.ForeignKey(Habitacion, on_delete=models.CASCADE, related_name="fotos", verbose_name="habitación")
+    imagen = models.ImageField(
+        upload_to="habitaciones/fotos/", validators=[validar_tamano_foto],
+        help_text="JPG o PNG de hasta 3 MB.",
+    )
+    orden = models.PositiveSmallIntegerField(default=0, help_text="La de número más bajo va primero (la foto grande).")
+    texto_alternativo = models.CharField(
+        max_length=150,
+        help_text="Qué se ve en la foto, para quien no la puede ver. Ej.: Cuchetas de madera junto a la ventana.",
+    )
+
+    class Meta:
+        verbose_name = "foto"
+        verbose_name_plural = "fotos de la galería"
+        ordering = ["orden", "pk"]
+
+    def __str__(self):
+        return f"Foto {self.orden} de la habitación {self.habitacion.numero}"

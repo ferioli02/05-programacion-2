@@ -1,17 +1,27 @@
 from django.contrib import admin
 
-from .models import Comodidad, Habitacion
+from .models import Comodidad, FotoHabitacion, Habitacion
+
+
+class FotosInline(admin.TabularInline):
+    """Galería de la habitación: se cargan acá y se ordenan con el campo "orden"."""
+
+    model = FotoHabitacion
+    extra = 1
+    fields = ["imagen", "texto_alternativo", "orden"]
 
 
 @admin.register(Habitacion)
 class HabitacionAdmin(admin.ModelAdmin):
     """Admin de habitaciones con acciones de baja y reactivación."""
 
-    list_display = ["numero", "titulo", "camas", "capacidad", "precio_noche", "activo"]
-    list_filter = ["activo", "comodidades"]
+    list_display = ["numero", "titulo", "tipo", "camas", "capacidad", "precio_noche", "precio_cama",
+                    "solo_mujeres", "activo"]
+    list_filter = ["activo", "tipo", "solo_mujeres", "comodidades"]
     search_fields = ["numero", "descripcion"]
     filter_horizontal = ["comodidades"]
     actions = ["dar_de_baja", "reactivar"]
+    inlines = [FotosInline]
 
     def has_delete_permission(self, request, obj=None):
         """No se borra: la baja es lógica (D-05)."""
