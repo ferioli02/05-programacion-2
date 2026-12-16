@@ -4,6 +4,7 @@
    La página usa <html data-bs-theme="dark">: Bootstrap ya trae el modo oscuro
    y acá solo ajustamos la paleta con variables --cp-*.
    Sin JavaScript: el movimiento es solo hover y se apaga con prefers-reduced-motion.
+   Ver docs/02_planificacion/DISENO_VISUAL.md
    ========================================================= */
 
 /* ---------- 1. Variables ---------- */
@@ -28,6 +29,9 @@
   --cp-neutro: #A7B2CF; --cp-neutro-bg: rgba(167, 178, 207, .16);
   --cp-aviso: #E7C48C;  --cp-aviso-bg: rgba(231, 196, 140, .16);
   --cp-peligro-btn: #B42318;
+  /* Coral: SOLO para la acción de reservar (efecto Von Restorff, análisis §2) */
+  --cp-reservar: #FF9B7A;
+  --cp-reservar-hover: #FFBCA6;
 
   /* Tipografía: una sola familia */
   --cp-fuente: "Outfit", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -56,6 +60,10 @@
 
 /* ---------- 2. Base ---------- */
 body { font-family: var(--cp-fuente); background: var(--cp-fondo); color: var(--cp-texto); overflow-x: clip; }
+/* Footer al fondo aunque la página sea corta (análisis 2.12) */
+body { min-height: 100vh; display: flex; flex-direction: column; }
+body > main { flex: 1 0 auto; width: 100%; }
+input[type="date"] { color-scheme: dark; }
 h1, h2, h3, h4 { font-family: var(--cp-fuente); font-weight: 600; line-height: 1.15; letter-spacing: -.02em; color: #fff; }
 h1 { font-size: var(--cp-t-h1); }
 h2 { font-size: var(--cp-t-h2); }
@@ -110,6 +118,9 @@ a { text-underline-offset: .2em; }
   color: #0F1B3D; background: var(--cp-acento); border: 1px solid var(--cp-acento);
 }
 .cp-btn-cta:hover, .cp-btn-cta:focus-visible { color: #0F1B3D; background: var(--cp-acento-hover); border-color: var(--cp-acento-hover); }
+/* Reservar: el único coral del sitio (contraste del texto navy sobre coral: 8,2:1, AA y AAA) */
+.cp-btn-reservar { color: #0F1B3D; background: var(--cp-reservar); border: 1px solid var(--cp-reservar); font-weight: 600; }
+.cp-btn-reservar:hover, .cp-btn-reservar:focus-visible { color: #0F1B3D; background: var(--cp-reservar-hover); border-color: var(--cp-reservar-hover); }
 .btn-danger {
   --bs-btn-color: #fff; --bs-btn-bg: var(--cp-peligro-btn); --bs-btn-border-color: var(--cp-peligro-btn);
   --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #8F1B12; --bs-btn-hover-border-color: #8F1B12;
@@ -128,7 +139,6 @@ a { text-underline-offset: .2em; }
 .cp-navbar .nav-link:hover { color: #fff; }
 .cp-navbar .nav-link.active { color: #fff; font-weight: 700; }
 .cp-navbar .navbar-toggler { border-color: var(--cp-borde-control); }
-.cp-saludo { color: var(--cp-texto-suave); font-size: .9375rem; }
 
 /* ---------- 5. Cabeceras, secciones y avisos ---------- */
 .cp-cabecera { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.75rem; }
@@ -198,11 +208,20 @@ a { text-underline-offset: .2em; }
 .cp-buscador .form-select:focus, .cp-buscador .form-control:focus { color: #fff; outline: 2px solid var(--cp-acento); outline-offset: 4px; box-shadow: none; }
 .cp-buscador__valor { display: flex; align-items: center; gap: .5rem; color: var(--cp-texto-suave); font-size: .9375rem; }
 .cp-buscador__valor .form-control { width: 3.5rem; flex: none; border-bottom: 1px dashed var(--cp-borde-control); text-align: center; color: #fff; }
+.cp-buscador__campo--chico { flex: 0 0 7.5rem; }
+.cp-buscador input[type="date"] { color: #fff; padding-right: 0; }
 .cp-buscador__boton {
-  flex: none; width: 3.5rem; height: 3.5rem; border-radius: 50%; border: 0; background: #fff; color: var(--cp-fondo);
-  font-size: 1.25rem; display: inline-flex; align-items: center; justify-content: center; transition: background-color .2s;
+  flex: none; height: 3.5rem; padding-inline: 1.5rem; border-radius: var(--cp-radio-pill);
+  font-size: 1rem; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+  transition: background-color .2s;
 }
-.cp-buscador__boton:hover { background: #DCE6FF; }
+.cp-buscador__boton .bi { font-size: 1.15rem; }
+
+/* Datos útiles debajo del buscador (análisis 2.13) */
+.cp-datos-utiles { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem 2.25rem; padding: 0; margin: 2rem 0 0; }
+.cp-datos-utiles li { display: flex; align-items: center; gap: .6rem; color: var(--cp-texto-suave); font-size: .9375rem; }
+.cp-datos-utiles .bi { color: var(--cp-acento); font-size: 1.25rem; }
+.cp-datos-utiles strong { color: #fff; font-weight: 600; margin-right: .25rem; }
 
 /* Cifras discretas debajo del buscador */
 .cp-cifras { text-align: center; margin-top: 2rem; }
@@ -226,28 +245,34 @@ a { text-underline-offset: .2em; }
 .cp-espacio__link:hover { text-decoration: underline; }
 
 /* ---------- 8. Tarjeta de habitación ---------- */
-.cp-hab { height: 100%; display: flex; flex-direction: column; background: var(--cp-superficie); border: 1px solid var(--cp-borde); border-radius: var(--cp-radio-lg); overflow: hidden; transition: border-color .2s, transform .2s; }
-.cp-hab:hover { border-color: var(--cp-borde-control); transform: translateY(-3px); }
-.cp-hab:hover .cp-hab__foto img { filter: brightness(1.08); }
-.cp-hab__foto { aspect-ratio: 16 / 10; overflow: hidden; background: var(--cp-superficie-2); }
-.cp-hab__foto img { width: 100%; height: 100%; object-fit: cover; transition: transform .4s; }
-/* Encuadres distintos para que la misma foto no se vea idéntica: espejo en las pares y zoom centrado
-   cada 3 (con el origen en el centro, la foto siempre cubre la tarjeta) */
-.row > .col:nth-child(even) .cp-hab__foto img { transform: scaleX(-1); }
-.row > .col:nth-child(3n) .cp-hab__foto img { transform: scale(1.3); }
-.row > .col:nth-child(6n) .cp-hab__foto img { transform: scale(-1.3, 1.3); }
+/* Toda la tarjeta es un link: position relative + .stretched-link de Bootstrap (análisis 2.9) */
+.cp-hab { position: relative; height: 100%; display: flex; flex-direction: column; background: var(--cp-superficie); border: 1px solid var(--cp-borde); border-radius: var(--cp-radio-lg); overflow: hidden; transition: border-color .2s, transform .2s, box-shadow .2s; }
+.cp-hab:hover, .cp-hab:focus-within { border-color: var(--cp-borde-control); transform: translateY(-3px); box-shadow: var(--cp-sombra); }
+.cp-hab__foto { position: relative; aspect-ratio: 16 / 10; overflow: hidden; background: var(--cp-superficie-2); }
+/* Fotos claras sobre fondo oscuro: un poco más de brillo (análisis §2) */
+.cp-hab__foto img { width: 100%; height: 100%; object-fit: cover; filter: brightness(1.04); transition: transform .4s, filter .4s; }
+.cp-hab:hover .cp-hab__foto img { transform: scale(1.04); filter: brightness(1.12); }
+.cp-hab__etiqueta { position: absolute; left: .75rem; top: .75rem; display: inline-flex; align-items: center; gap: .35rem; font-size: .8125rem; font-weight: 600; color: #0F1B3D; background: rgba(255, 255, 255, .92); border-radius: var(--cp-radio-pill); padding: .2rem .7rem; }
+.cp-hab__etiqueta .bi { color: #C2410C; }
 .cp-hab__cuerpo { padding: 1.1rem 1.25rem .5rem; flex: 1; }
-.cp-hab__linea { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
-.cp-hab__numero { font-size: 1.25rem; margin: 0; }
-.cp-hab__camas, .cp-hab__desc { color: var(--cp-texto-suave); font-size: .9375rem; margin: .35rem 0 0; }
-.cp-hab__pie { padding: .75rem 1.25rem 1.25rem; }
-.cp-precio { color: var(--cp-acento); font-weight: 600; white-space: nowrap; }
+.cp-hab__tipo { color: var(--cp-texto-suave); font-size: .8125rem; letter-spacing: .04em; margin: 0 0 .3rem; }
+.cp-hab__titulo { font-size: 1.25rem; margin: 0; line-height: 1.25; }
+.cp-hab__titulo a { color: #fff; text-decoration: none; }
+.cp-hab__titulo a:focus-visible { outline: none; }
+.cp-hab:focus-within { outline: 3px solid var(--cp-acento); outline-offset: 3px; }
+.cp-hab__pie { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .5rem .75rem; padding: .9rem 1.25rem 1.25rem; border-top: 1px solid var(--cp-borde); margin-top: .75rem; }
+.cp-hab__precio small { display: block; color: var(--cp-texto-suave); font-size: .8125rem; margin-top: .1rem; }
+.cp-hab__accion { margin-left: auto; color: var(--cp-acento); font-weight: 500; font-size: .9375rem; white-space: nowrap; }
+.cp-precio { color: #fff; font-weight: 600; font-size: 1.25rem; white-space: nowrap; }
+.cp-precio__unidad { color: var(--cp-texto-suave); font-size: .875rem; }
 .cp-precio small { color: var(--cp-texto-suave); font-weight: 400; }
 .cp-chips { list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; padding: 0; margin: .75rem 0 0; }
-.cp-chip { display: inline-block; font-size: .8125rem; color: #E3E9F7; border: 1px solid var(--cp-borde-control); border-radius: var(--cp-radio-pill); padding: .1rem .7rem; }
+.cp-chip { display: inline-flex; align-items: center; gap: .3rem; font-size: .8125rem; color: #E3E9F7; border: 1px solid var(--cp-borde-control); border-radius: var(--cp-radio-pill); padding: .1rem .7rem; }
+.cp-chip .bi { color: var(--cp-acento); }
+.cp-chip--mas { color: var(--cp-texto-suave); border-style: dashed; }
 .cp-chip a { color: var(--cp-acento); }
 .cp-foto-detalle { margin-bottom: 1.75rem; border-radius: var(--cp-radio-xl); overflow: hidden; aspect-ratio: 21 / 9; background: var(--cp-superficie); }
-.cp-foto-detalle img { width: 100%; height: 100%; object-fit: cover; object-position: center 55%; display: block; }
+.cp-foto-detalle img { width: 100%; height: 100%; object-fit: cover; object-position: center 55%; display: block; filter: brightness(1.04); }
 @media (max-width: 575.98px) { .cp-foto-detalle { aspect-ratio: 4 / 3; } }
 .cp-datos { list-style: none; padding: 0; margin: 0 0 1.25rem; color: var(--cp-texto-suave); }
 
@@ -379,8 +404,9 @@ a { text-underline-offset: .2em; }
 .cp-footer__base { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--cp-borde); font-size: .875rem; }
 
 /* ---------- 17. Responsive ---------- */
+/* El menú se despliega hasta xl: con el menú del personal no entra en 992 px (D-64) */
+@media (max-width: 1199.98px) { .cp-navbar .navbar-collapse { padding-top: .75rem; } }
 @media (max-width: 991.98px) {
-  .cp-navbar .navbar-collapse { padding-top: .75rem; }
   .cp-hero__texto { padding: 2.25rem 1.5rem 4.5rem; }
   .cp-hero__marco { min-height: 440px; }
 }
@@ -389,16 +415,100 @@ a { text-underline-offset: .2em; }
   .cp-buscador { flex-direction: column; align-items: stretch; margin: -2.5rem .75rem 0; padding: 1rem 1.25rem; gap: 0; }
   .cp-buscador__campo { padding: .75rem 0; }
   .cp-buscador__campo + .cp-buscador__campo { border-left: 0; border-top: 1px solid rgba(255, 255, 255, .22); }
-  .cp-buscador__valor { display: flex; align-items: center; gap: .5rem; color: var(--cp-texto-suave); font-size: .9375rem; }
-.cp-buscador__valor .form-control { width: 3.5rem; flex: none; border-bottom: 1px dashed var(--cp-borde-control); text-align: center; color: #fff; }
-.cp-buscador__boton { width: 100%; height: 3rem; border-radius: var(--cp-radio-pill); margin-top: .5rem; }
+  .cp-buscador__campo--chico { flex: 1 1 auto; }
+  .cp-buscador__boton { width: 100%; height: 3rem; margin-top: .5rem; }
+  .cp-filtros__boton { padding-top: 0; }
+  .cp-hab__pie { flex-wrap: wrap; }
   .cp-cifras dl > div { padding-inline: 1rem; }
   .cp-hero__marco { min-height: 560px; align-items: flex-start; border-radius: 1.25rem; }
   .cp-seccion { margin-top: 3.5rem; }
 }
 
+/* ---------- 19. Portada: beneficios ---------- */
+.cp-beneficio { height: 100%; background: var(--cp-superficie); border: 1px solid var(--cp-borde); border-radius: var(--cp-radio-lg); padding: 1.5rem; }
+.cp-beneficio > .bi { font-size: 1.75rem; color: var(--cp-acento); }
+.cp-beneficio h3 { font-size: 1.125rem; margin: .75rem 0 .35rem; }
+.cp-beneficio p { color: var(--cp-texto-suave); margin: 0; font-size: .9375rem; }
+
+/* ---------- 20. Detalle: datos y caja de reserva (análisis 3.2) ---------- */
+.cp-datos-hab { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; padding: 0; margin: 0 0 1.25rem; color: #E3E9F7; }
+.cp-datos-hab .bi { color: var(--cp-acento); margin-right: .35rem; }
+.cp-comodidades { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .65rem 1.25rem; padding: 0; margin: .75rem 0 0; }
+.cp-comodidades li { display: flex; align-items: center; gap: .6rem; }
+.cp-comodidades .bi { color: var(--cp-acento); font-size: 1.125rem; }
+.cp-caja-reserva { background: var(--cp-superficie); border: 1px solid var(--cp-borde-control); border-radius: var(--cp-radio-xl); padding: 1.5rem; box-shadow: var(--cp-sombra); }
+@media (min-width: 992px) { .cp-caja-reserva { position: sticky; top: 1.5rem; } }
+.cp-caja-reserva__form { margin-top: 1.25rem; }
+.cp-caja-reserva__fechas { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.cp-caja-reserva__garantias { list-style: none; padding: 1rem 0 0; margin: 1.25rem 0 0; border-top: 1px solid var(--cp-borde); color: var(--cp-texto-suave); font-size: .9375rem; }
+.cp-caja-reserva__garantias li { display: flex; gap: .6rem; margin-bottom: .45rem; }
+.cp-caja-reserva__garantias .bi { color: var(--cp-acento); }
+
+/* ---------- 21. Disponibilidad ---------- */
+.cp-filtros__boton { padding-top: 2rem; }
+.cp-elegida { display: flex; gap: 1rem; align-items: flex-start; background: var(--cp-ok-bg); border: 1px solid #4E8F6C; border-radius: var(--cp-radio-lg); padding: 1.25rem 1.5rem; margin-bottom: 1.5rem; }
+.cp-elegida > .bi { color: var(--cp-ok); font-size: 1.75rem; }
+.cp-elegida h2 { font-size: 1.375rem; margin: 0 0 .35rem; }
+.cp-elegida strong { font-size: 1.125rem; }
+.cp-escasez { color: var(--cp-reservar); }
+.cp-resultado { display: flex; flex-direction: column; gap: .6rem; }
+.cp-resultado > .cp-hab { height: auto; flex: 1; }
+
+/* ---------- 22. Panel "Hoy" del personal (análisis 3.3) ---------- */
+.cp-indicador { height: 100%; display: flex; flex-direction: column; gap: .25rem; background: var(--cp-superficie); border: 1px solid var(--cp-borde); border-radius: var(--cp-radio-lg); padding: 1.25rem; }
+.cp-indicador__etiqueta { color: var(--cp-texto-suave); font-size: .875rem; }
+.cp-indicador__etiqueta .bi { color: var(--cp-acento); margin-right: .3rem; }
+.cp-indicador__valor { color: #fff; font-size: 2rem; font-weight: 600; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.cp-indicador__nota { color: var(--cp-texto-suave); font-size: .8125rem; }
+/* Medidor: relleno celeste sobre una pista del mismo tono, más clara */
+.cp-medidor { height: .5rem; border-radius: var(--cp-radio-pill); background: rgba(143, 184, 255, .18); overflow: hidden; margin: .35rem 0 .2rem; }
+.cp-medidor__relleno { display: block; height: 100%; border-radius: var(--cp-radio-pill); background: var(--cp-acento); }
+.cp-lista-dia { height: 100%; background: var(--cp-superficie); border: 1px solid var(--cp-borde); border-radius: var(--cp-radio-lg); padding: 1.25rem 1.25rem 1rem; }
+.cp-lista-dia h2 { font-size: 1.125rem; margin: 0 0 .75rem; display: flex; align-items: center; gap: .5rem; }
+.cp-lista-dia h2 .bi { color: var(--cp-acento); }
+.cp-lista-dia ul { list-style: none; padding: 0; margin: 0 0 .75rem; }
+.cp-lista-dia li + li { border-top: 1px solid var(--cp-borde); }
+.cp-lista-dia li a { display: flex; align-items: center; gap: .75rem; padding: .6rem 0; color: #fff; text-decoration: none; }
+.cp-lista-dia li a:hover strong { text-decoration: underline; }
+.cp-lista-dia small { display: block; color: var(--cp-texto-suave); font-size: .8125rem; }
+.cp-fecha-chica { flex: none; width: 2.75rem; text-align: center; border: 1px solid var(--cp-borde-control); border-radius: var(--cp-radio); padding: .15rem 0; font-size: .75rem; color: var(--cp-texto-suave); text-transform: uppercase; line-height: 1.2; }
+.cp-fecha-chica strong { display: block; color: #fff; font-size: 1.125rem; }
+
+/* ---------- 23. Gestión: miniatura, enlaces de ayuda y login ---------- */
+.cp-hab-fila { display: inline-flex; align-items: center; gap: .75rem; text-align: left; }
+.cp-hab-fila small { display: block; color: var(--cp-texto-suave); font-weight: 400; }
+.cp-hab-fila strong { display: block; min-width: 12rem; }
+.cp-miniatura { flex: none; width: 3.5rem; height: 2.5rem; border-radius: .5rem; overflow: hidden; background: var(--cp-superficie-2); }
+.cp-miniatura img { width: 100%; height: 100%; object-fit: cover; }
+.cp-enlace-extra { display: flex; gap: .5rem; align-items: center; background: var(--cp-superficie-2); border-radius: var(--cp-radio); padding: .6rem .9rem; margin-bottom: 1.25rem; }
+.cp-enlace-extra .bi { color: var(--cp-acento); }
+.cp-split__beneficios { list-style: none; padding: 0; margin: .75rem 0 0; }
+.cp-split__beneficios li { display: flex; gap: .6rem; color: #E3E9F7; margin-bottom: .5rem; }
+.cp-split__beneficios .bi { color: var(--cp-acento); }
+
+/* ---------- 24. Consulta por WhatsApp o mail y área del personal (D-64) ---------- */
+/* Verde claro con texto azul noche: contraste 9:1, como el botón coral de reservar */
+.cp-btn-whatsapp { color: #0F1B3D; background: #5BD78B; border: 1px solid #5BD78B; font-weight: 600;
+  --bs-btn-active-color: #0F1B3D; --bs-btn-active-bg: #8EE6AE; --bs-btn-active-border-color: #8EE6AE; }
+.cp-btn-whatsapp:hover, .cp-btn-whatsapp:focus-visible { color: #0F1B3D; background: #8EE6AE; border-color: #8EE6AE; }
+.cp-consulta { display: flex; flex-wrap: wrap; gap: .5rem; }
+.cp-consulta > .btn { flex: 1 1 auto; }
+.cp-consulta .bi { margin-right: .25rem; }
+.cp-consulta--centro { margin-top: 1.75rem; }
+.cp-consulta--centro .cp-consulta { justify-content: center; }
+.cp-consulta--centro .cp-consulta > .btn { flex: 0 1 auto; }
+.cp-consulta-ayuda { max-width: 32rem; margin: 1.5rem auto 0; text-align: center; color: var(--cp-texto-suave); }
+.cp-pasos { margin: 0; padding: 0; }
+.cp-pasos__num { color: var(--cp-acento); }
+.cp-navbar .btn { white-space: nowrap; }
+.cp-sello-personal { padding: .2rem .6rem; border: 1px solid var(--cp-borde-control); border-radius: var(--cp-radio-pill); color: var(--cp-texto-suave); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.cp-footer__nota { margin: .75rem 0 0; font-size: .875rem; }
+.cp-footer .cp-footer__personal { color: var(--cp-texto-suave); text-decoration: underline; text-underline-offset: .2em; }
+.cp-aviso-huesped { background: var(--cp-superficie-2); border: 1px solid var(--cp-borde); border-radius: var(--cp-radio); padding: .75rem 1rem; font-size: .9375rem; color: var(--cp-texto-suave); }
+.cp-aviso-huesped .bi { color: var(--cp-acento); margin-right: .25rem; }
+
 /* ---------- 18. Movimiento reducido ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
-  .cp-hab:hover, .cp-espacio:hover .cp-espacio__media img { transform: none; }
+  .cp-hab:hover, .cp-hab:focus-within, .cp-hab:hover .cp-hab__foto img, .cp-espacio:hover .cp-espacio__media img { transform: none; }
 }
